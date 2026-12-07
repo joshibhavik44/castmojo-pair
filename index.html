@@ -28,9 +28,11 @@
   .pad button:active { background: #ff8a2a; color: #000; }
   .pad .okkey { background: #ff8a2a; color: #000; font-weight: 700; font-size: 22px; }
   .pad .gap { visibility: hidden; }
-  .back { display: block; margin: 16px auto 0; width: 100%; max-width: 320px; font-size: 18px; padding: 14px;
-          border: 1px solid #3a4356; border-radius: 12px; background: transparent; color: #eceff4; }
-  .back:active { background: #222a38; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px auto 0; max-width: 320px; }
+  .row button { font-size: 18px; padding: 14px 0; border: 1px solid #3a4356; border-radius: 12px;
+                background: transparent; color: #eceff4; user-select: none; touch-action: manipulation; }
+  .row button:active { background: #222a38; }
+  .pad + .row { margin-top: 20px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -59,7 +61,16 @@
       <button data-key="down" aria-label="Down">▼</button>
       <button class="gap" tabindex="-1"></button>
     </div>
-    <button class="back" data-key="back">↩ Back</button>
+    <div class="row">
+      <button data-key="back">↩ Back</button>
+      <button data-key="home">⌂ Home</button>
+      <button data-key="playpause" aria-label="Play or pause">▶❚❚</button>
+    </div>
+    <div class="row">
+      <button data-key="voldown" aria-label="Volume down">🔉 −</button>
+      <button data-key="mute" aria-label="Mute">🔇</button>
+      <button data-key="volup" aria-label="Volume up">🔊 +</button>
+    </div>
   </section>
 
   <!-- Code mode: opened by hand, without the QR code. -->
