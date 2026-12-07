@@ -2,38 +2,80 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CastMojo – send a playlist to your TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CastMojo remote</title>
 <style>
-  body { margin: 0; font-family: system-ui, sans-serif; background: #0b0e14; color: #eceff4; }
-  main { max-width: 480px; margin: 0 auto; padding: 32px 20px; }
-  h1 { color: #ff8a2a; margin: 0 0 8px; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0b0e14; color: #eceff4;
+         -webkit-tap-highlight-color: transparent; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { color: #ff8a2a; margin: 0 0 4px; }
   p { color: #9aa3b2; line-height: 1.5; }
-  label { display: block; margin: 20px 0 8px; }
+  label { display: block; margin: 16px 0 8px; }
   input { width: 100%; box-sizing: border-box; font-size: 17px; padding: 14px; border-radius: 10px;
           border: 1px solid #3a4356; background: #151a24; color: #eceff4; }
   #code { font-size: 26px; letter-spacing: 6px; text-transform: uppercase; text-align: center; }
-  button { margin-top: 24px; width: 100%; font-size: 18px; padding: 14px; border: 0; border-radius: 10px;
-           background: #ff8a2a; color: #000; font-weight: 600; }
+  .primary { margin-top: 16px; width: 100%; font-size: 18px; padding: 14px; border: 0; border-radius: 10px;
+             background: #ff8a2a; color: #000; font-weight: 600; }
   button:disabled { opacity: .5; }
-  #result { margin-top: 20px; font-size: 17px; min-height: 1.5em; }
-  .ok { color: #7ee08a; } .bad { color: #ff6b6b; }
+  #result, #status { margin-top: 12px; font-size: 16px; min-height: 1.4em; }
+  .ok { color: #7ee08a; } .bad { color: #ff6b6b; } .wait { color: #9aa3b2; }
+  .card { background: #151a24; border-radius: 14px; padding: 16px; margin-top: 16px; }
+  .card label { margin-top: 0; }
+  /* Remote pad */
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px auto 0; max-width: 320px; }
+  .pad button { aspect-ratio: 1; font-size: 28px; border: 0; border-radius: 18px; background: #222a38;
+                color: #eceff4; user-select: none; touch-action: manipulation; }
+  .pad button:active { background: #ff8a2a; color: #000; }
+  .pad .okkey { background: #ff8a2a; color: #000; font-weight: 700; font-size: 22px; }
+  .pad .gap { visibility: hidden; }
+  .back { display: block; margin: 16px auto 0; width: 100%; max-width: 320px; font-size: 18px; padding: 14px;
+          border: 1px solid #3a4356; border-radius: 12px; background: transparent; color: #eceff4; }
+  .back:active { background: #222a38; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
   <h1>CastMojo</h1>
-  <p>Send a playlist link to your TV. The code is on the TV's CastMojo start screen.</p>
-  <form id="form">
-    <label for="code">TV code</label>
-    <input id="code" name="code" maxlength="7" autocomplete="off" autocapitalize="characters" required placeholder="K7P-4QX">
-    <label for="link">Playlist link (M3U)</label>
-    <input id="link" name="link" type="url" inputmode="url" autocomplete="off" required
-           placeholder="http://example.com/playlist.m3u">
-    <button id="send" type="submit">Send to TV</button>
-  </form>
-  <div id="result"></div>
-  <p>The link goes to your TV through the CastMojo server and is deleted from the server as soon as the TV receives it.</p>
+
+  <!-- Remote mode: opened from the QR code on the TV. -->
+  <section id="remote" hidden>
+    <div id="status" class="wait">Connecting to your TV…</div>
+
+    <form id="textForm" class="card" hidden>
+      <label id="textLabel" for="textInput">Text</label>
+      <input id="textInput" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="primary" type="submit">Send to TV</button>
+    </form>
+
+    <div class="pad">
+      <button class="gap" tabindex="-1"></button>
+      <button data-key="up" aria-label="Up">▲</button>
+      <button class="gap" tabindex="-1"></button>
+      <button data-key="left" aria-label="Left">◀</button>
+      <button data-key="ok" class="okkey">OK</button>
+      <button data-key="right" aria-label="Right">▶</button>
+      <button class="gap" tabindex="-1"></button>
+      <button data-key="down" aria-label="Down">▼</button>
+      <button class="gap" tabindex="-1"></button>
+    </div>
+    <button class="back" data-key="back">↩ Back</button>
+  </section>
+
+  <!-- Code mode: opened by hand, without the QR code. -->
+  <section id="byCode" hidden>
+    <p>Send a playlist link to your TV. The code is on the TV's CastMojo start screen.
+       Tip: scan the QR code on the TV instead to use this phone as a remote too.</p>
+    <form id="codeForm">
+      <label for="code">TV code</label>
+      <input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" required placeholder="K7P-4QX">
+      <label for="link">Playlist link (M3U)</label>
+      <input id="link" type="url" inputmode="url" autocomplete="off" required placeholder="http://example.com/playlist.m3u">
+      <button id="send" class="primary" type="submit">Send to TV</button>
+    </form>
+    <div id="result"></div>
+    <p>The link goes to your TV through the CastMojo server and is deleted from the server as soon as the TV receives it.</p>
+  </section>
 </main>
 <script>
   // Public settings: the publishable key is meant to be public; the database only
@@ -41,42 +83,120 @@
   const SUPABASE_URL = "https://lrpszibhcanphkgvtmly.supabase.co";
   const SUPABASE_KEY = "sb_publishable_TFDvuy7HZO90HFqFpyrD0g_KlZWkFsw";
 
-  const codeInput = document.getElementById("code");
-  const result = document.getElementById("result");
-  const fromQr = new URLSearchParams(location.search).get("code");
-  if (fromQr) {
-    codeInput.value = fromQr;
-    document.getElementById("link").focus();
+  const params = new URLSearchParams(location.search);
+  const remoteId = params.get("remote");
+
+  function show(element, message, kind) {
+    element.textContent = message;
+    element.className = kind;
   }
 
-  function show(message, ok) {
-    result.textContent = message;
-    result.className = ok ? "ok" : "bad";
-  }
+  if (remoteId && /^[0-9a-f]{32}$/.test(remoteId)) startRemote(remoteId); else startByCode();
 
-  document.getElementById("form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = document.getElementById("send");
-    button.disabled = true;
-    show("Sending…", true);
-    try {
-      const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/pair_submit", {
-        method: "POST",
-        headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ pair_code: codeInput.value, link: document.getElementById("link").value }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || ("Server answered " + response.status));
-      if (data.status === "sent") show("Sent ✓ Your TV will load it within a few seconds.", true);
-      else if (data.status === "unknown_code") show("That code is wrong or has expired. Check the code on your TV.", false);
-      else if (data.status === "invalid_link") show("The link must start with http:// or https://", false);
-      else show("Unexpected answer from the server.", false);
-    } catch (e) {
-      show("Could not reach the CastMojo server: " + e.message, false);
-    } finally {
-      button.disabled = false;
+  // ---- Remote mode: a Supabase Realtime channel shared with the TV ----------------
+  function startRemote(id) {
+    document.getElementById("remote").hidden = false;
+    const status = document.getElementById("status");
+    const textForm = document.getElementById("textForm");
+    const textInput = document.getElementById("textInput");
+    const topic = "realtime:castmojo-remote-" + id;
+    let ws = null, ref = 0, joinRef = null, heartbeat = null, connected = false;
+
+    function send(t, event, payload) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return null;
+      const r = String(++ref);
+      ws.send(JSON.stringify({ topic: t, event, payload, ref: r }));
+      return r;
     }
-  });
+    function broadcast(event, payload) {
+      if (!connected) { show(status, "Not connected yet. Is CastMojo open on the TV?", "bad"); return; }
+      send(topic, "broadcast", { type: "broadcast", event, payload });
+    }
+
+    function connect() {
+      ws = new WebSocket(SUPABASE_URL.replace("https://", "wss://") +
+        "/realtime/v1/websocket?apikey=" + SUPABASE_KEY + "&vsn=1.0.0");
+      ws.onopen = () => {
+        joinRef = send(topic, "phx_join", { config: { broadcast: { self: false }, private: false } });
+        heartbeat = setInterval(() => send("phoenix", "heartbeat", {}), 25000);
+      };
+      ws.onmessage = (m) => {
+        const msg = JSON.parse(m.data);
+        if (msg.topic !== topic) return;
+        if (msg.event === "phx_reply" && msg.ref === joinRef && msg.payload.status === "ok") {
+          connected = true;
+          show(status, "Connected to your TV ✓", "ok");
+          send(topic, "broadcast", { type: "broadcast", event: "hello", payload: {} });
+        }
+        if (msg.event === "broadcast" && msg.payload.event === "state") showInput(msg.payload.payload || {});
+      };
+      ws.onclose = () => {
+        connected = false;
+        clearInterval(heartbeat);
+        show(status, "Connection lost. Reconnecting…", "bad");
+        setTimeout(connect, 3000);
+      };
+    }
+
+    // The TV says which text box it needs (or none).
+    function showInput(state) {
+      if (!state.input) { textForm.hidden = true; return; }
+      textForm.hidden = false;
+      document.getElementById("textLabel").textContent = state.input;
+      textInput.placeholder = state.hint || "";
+      if (document.activeElement !== textInput) textInput.value = state.value || "";
+    }
+
+    textForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      broadcast("text", { value: textInput.value });
+      textInput.blur();
+      show(status, "Sent ✓ Look at your TV.", "ok");
+    });
+
+    document.querySelectorAll("[data-key]").forEach((button) => {
+      button.addEventListener("click", () => {
+        broadcast("key", { key: button.dataset.key });
+        if (navigator.vibrate) navigator.vibrate(15);
+      });
+    });
+
+    connect();
+  }
+
+  // ---- Code mode: send a link to the code shown on the TV -------------------------
+  function startByCode() {
+    document.getElementById("byCode").hidden = false;
+    const codeInput = document.getElementById("code");
+    const result = document.getElementById("result");
+    if (params.get("code")) {
+      codeInput.value = params.get("code");
+      document.getElementById("link").focus();
+    }
+    document.getElementById("codeForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = document.getElementById("send");
+      button.disabled = true;
+      show(result, "Sending…", "wait");
+      try {
+        const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/pair_submit", {
+          method: "POST",
+          headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ pair_code: codeInput.value, link: document.getElementById("link").value }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || ("Server answered " + response.status));
+        if (data.status === "sent") show(result, "Sent ✓ Your TV will load it within a few seconds.", "ok");
+        else if (data.status === "unknown_code") show(result, "That code is wrong or has expired. Check the code on your TV.", "bad");
+        else if (data.status === "invalid_link") show(result, "The link must start with http:// or https://", "bad");
+        else show(result, "Unexpected answer from the server.", "bad");
+      } catch (e) {
+        show(result, "Could not reach the CastMojo server: " + e.message, "bad");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
 </script>
 </body>
 </html>
