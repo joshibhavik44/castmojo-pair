@@ -20,7 +20,8 @@
   #result, #status { margin-top: 12px; font-size: 16px; min-height: 1.4em; }
   .ok { color: #7ee08a; } .bad { color: #ff6b6b; } .wait { color: #9aa3b2; }
   .card { background: #151a24; border-radius: 14px; padding: 16px; margin-top: 16px; }
-  .card label { margin-top: 0; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card label { margin-top: 12px; }
   /* Remote pad */
   .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px auto 0; max-width: 320px; }
   .pad button { aspect-ratio: 1; font-size: 28px; border: 0; border-radius: 18px; background: #222a38;
@@ -44,9 +45,10 @@
   <section id="remote" hidden>
     <div id="status" class="wait">Connecting to your TV…</div>
 
+    <!-- Built from what the TV screen asks for (playlist link, Xtream login…). -->
     <form id="textForm" class="card" hidden>
-      <label id="textLabel" for="textInput">Text</label>
-      <input id="textInput" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <h2 id="formTitle"></h2>
+      <div id="fields"></div>
       <button class="primary" type="submit">Send to TV</button>
     </form>
 
@@ -109,7 +111,8 @@
     document.getElementById("remote").hidden = false;
     const status = document.getElementById("status");
     const textForm = document.getElementById("textForm");
-    const textInput = document.getElementById("textInput");
+    const fieldsBox = document.getElementById("fields");
+    let shownFields = "";
     const topic = "realtime:castmojo-remote-" + id;
     let ws = null, ref = 0, joinRef = null, heartbeat = null, connected = false;
 
@@ -149,19 +152,45 @@
       };
     }
 
-    // The TV says which text box it needs (or none).
+    // The TV says which boxes its current screen needs: {title, fields: [{id, label, value, hint, secret}]}.
     function showInput(state) {
-      if (!state.input) { textForm.hidden = true; return; }
+      const fields = Array.isArray(state.fields) ? state.fields : [];
+      if (fields.length === 0) { textForm.hidden = true; shownFields = ""; return; }
       textForm.hidden = false;
-      document.getElementById("textLabel").textContent = state.input;
-      textInput.placeholder = state.hint || "";
-      if (document.activeElement !== textInput) textInput.value = state.value || "";
+      document.getElementById("formTitle").textContent = state.title || "";
+      const key = fields.map((f) => f.id).join(",");
+      if (key !== shownFields) {
+        // A different screen: build its boxes (textContent and properties only, no HTML from the TV).
+        shownFields = key;
+        fieldsBox.replaceChildren();
+        for (const f of fields) {
+          const label = document.createElement("label");
+          label.textContent = f.label || f.id;
+          label.htmlFor = "field-" + f.id;
+          const input = document.createElement("input");
+          input.id = "field-" + f.id;
+          input.dataset.id = f.id;
+          input.type = f.secret ? "password" : "text";
+          input.placeholder = f.hint || "";
+          input.autocomplete = "off";
+          input.autocapitalize = "off";
+          input.spellcheck = false;
+          fieldsBox.append(label, input);
+        }
+      }
+      // Fill in what the TV already has, unless the person is typing in that box.
+      for (const f of fields) {
+        const input = document.getElementById("field-" + f.id);
+        if (input && document.activeElement !== input && !f.secret) input.value = f.value || "";
+      }
     }
 
     textForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      broadcast("text", { value: textInput.value });
-      textInput.blur();
+      const values = {};
+      fieldsBox.querySelectorAll("input").forEach((input) => { values[input.dataset.id] = input.value; });
+      broadcast("form", { values });
+      document.activeElement.blur();
       show(status, "Sent ✓ Look at your TV.", "ok");
     });
 
