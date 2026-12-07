@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CastMojo – send a playlist to your TV</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0b0e14; color: #eceff4; }
+  main { max-width: 480px; margin: 0 auto; padding: 32px 20px; }
+  h1 { color: #ff8a2a; margin: 0 0 8px; }
+  p { color: #9aa3b2; line-height: 1.5; }
+  label { display: block; margin: 20px 0 8px; }
+  input { width: 100%; box-sizing: border-box; font-size: 17px; padding: 14px; border-radius: 10px;
+          border: 1px solid #3a4356; background: #151a24; color: #eceff4; }
+  #code { font-size: 26px; letter-spacing: 6px; text-transform: uppercase; text-align: center; }
+  button { margin-top: 24px; width: 100%; font-size: 18px; padding: 14px; border: 0; border-radius: 10px;
+           background: #ff8a2a; color: #000; font-weight: 600; }
+  button:disabled { opacity: .5; }
+  #result { margin-top: 20px; font-size: 17px; min-height: 1.5em; }
+  .ok { color: #7ee08a; } .bad { color: #ff6b6b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CastMojo</h1>
+  <p>Send a playlist link to your TV. The code is on the TV's CastMojo start screen.</p>
+  <form id="form">
+    <label for="code">TV code</label>
+    <input id="code" name="code" maxlength="7" autocomplete="off" autocapitalize="characters" required placeholder="K7P-4QX">
+    <label for="link">Playlist link (M3U)</label>
+    <input id="link" name="link" type="url" inputmode="url" autocomplete="off" required
+           placeholder="http://example.com/playlist.m3u">
+    <button id="send" type="submit">Send to TV</button>
+  </form>
+  <div id="result"></div>
+  <p>The link goes to your TV through the CastMojo server and is deleted from the server as soon as the TV receives it.</p>
+</main>
+<script>
+  // Public settings: the publishable key is meant to be public; the database only
+  // allows the pairing functions.
+  const SUPABASE_URL = "https://lrpszibhcanphkgvtmly.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_TFDvuy7HZO90HFqFpyrD0g_KlZWkFsw";
+
+  const codeInput = document.getElementById("code");
+  const result = document.getElementById("result");
+  const fromQr = new URLSearchParams(location.search).get("code");
+  if (fromQr) {
+    codeInput.value = fromQr;
+    document.getElementById("link").focus();
+  }
+
+  function show(message, ok) {
+    result.textContent = message;
+    result.className = ok ? "ok" : "bad";
+  }
+
+  document.getElementById("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.getElementById("send");
+    button.disabled = true;
+    show("Sending…", true);
+    try {
+      const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/pair_submit", {
+        method: "POST",
+        headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ pair_code: codeInput.value, link: document.getElementById("link").value }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || ("Server answered " + response.status));
+      if (data.status === "sent") show("Sent ✓ Your TV will load it within a few seconds.", true);
+      else if (data.status === "unknown_code") show("That code is wrong or has expired. Check the code on your TV.", false);
+      else if (data.status === "invalid_link") show("The link must start with http:// or https://", false);
+      else show("Unexpected answer from the server.", false);
+    } catch (e) {
+      show("Could not reach the CastMojo server: " + e.message, false);
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
